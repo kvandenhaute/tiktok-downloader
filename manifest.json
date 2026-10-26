@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "TikTok Downloader",
+  "version": "0.0.1",
+  "description": "Download TikTok videos with the post datetime in the filename.",
+  "content_scripts": [
+    {
+      "matches": ["https://www.tiktok.com/*"],
+      "css": ["src/content.css"],
+      "js": ["src/content.ts"],
+      "run_at": "document_idle"
+    }
+  ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "TikTok Downloader"
+  }
+}

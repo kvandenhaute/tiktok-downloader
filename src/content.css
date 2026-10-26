@@ -1,0 +1,26 @@
+.tt-dl-btn {
+	position: absolute;
+	top: 72px;
+	left: 16px;
+	aspect-ratio: 1;
+	border: 0;
+	border-radius: 50%;
+	background-color: rgba(43, 48, 54, 0.5);
+	color: #fff;
+	transition: all 0.25s;
+	cursor: pointer;
+	z-index: 2147483647;
+}
+
+.tt-dl-btn:hover {
+	background-color: rgba(43, 48, 54, 0.875);
+}
+
+.tt-dl-btn[disabled] {
+	cursor: progress;
+}
+
+.tt-dl-btn svg {
+	width: 32px;
+	height: 32px;
+}
