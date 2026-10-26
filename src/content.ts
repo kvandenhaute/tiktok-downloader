@@ -1,6 +1,8 @@
-import { addVideoDownloadButton, PLAYER_WRAPPER_SELECTOR } from './content/video';
+import { addVideoDownloadButton, PLAYER_WRAPPER_SELECTOR, removeOrphanedButtons } from './content/video';
 
 function scanPage() {
+	removeOrphanedButtons();
+
 	document.querySelectorAll<HTMLElement>(PLAYER_WRAPPER_SELECTOR)
 		.forEach(addVideoDownloadButton);
 }
@@ -18,6 +20,7 @@ function init() {
 	});
 
 	observer.observe(document.body, { childList: true, subtree: true });
+	window.addEventListener('resize', scanPage);
 }
 
 if (document.readyState === 'loading') {

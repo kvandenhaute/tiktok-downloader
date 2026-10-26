@@ -20,6 +20,7 @@ export type TikTokItem = {
 
 export type TikTokVideo = {
 	bitrateInfo?: Array<TikTokBitrateInfo>
+	cover?: string
 	playAddr?: string
 };
 

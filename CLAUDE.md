@@ -32,19 +32,27 @@ Er is geen background/service worker: alles gebeurt in de content script (zie "D
 
 Elke TikTok-speler (For You-feed, videopagina, modal) zit in een element met id `xgwrapper-<index>-<videoId>`. De knop komt in de eerste voorouder met `position: relative` (`findFirstRelativeAncestor`), linksboven onder de mute-knop (rechtsboven zit het "meer"-menu). TikTok hergebruikt spelers tijdens het scrollen, dus het id wordt pas bij de klik gelezen. Fotoposts hebben geen speler en dus geen knop.
 
+In de modal die opent vanaf een profiel (en bij pijltjesnavigatie) is de container én het `<video>`-element schermbreed, met het beeld gecentreerd via `object-fit: contain`. `alignButtonWithVideo()` rekent de horizontale offset van het zichtbare beeld uit en zet `left` inline; dat gebeurt bij elke scan en bij `resize`.
+
+Op profielminiaturen laadt TikTok bij hover een preview-speler en haalt die weer weg. `removeOrphanedButtons()` verwijdert bij elke scan knoppen waarvan de container geen speler meer heeft; anders blijven ze achter en steken ze (door de hoge `z-index`) door de modal heen.
+
 ### Itemdata ophalen
 
 TikToks item-API vereist ondertekende query-parameters. In plaats daarvan haalt `fetchItem()` de HTML van `/@_/video/<id>` op (elke gebruikersnaam werkt) en leest `__DEFAULT_SCOPE__['webapp.video-detail'].itemInfo.itemStruct` uit het `<script id="__UNIVERSAL_DATA_FOR_REHYDRATION__">`. Daarin staan `author.uniqueId`, `createTime` en `video.bitrateInfo`.
 
 `findBestVideoUrl()` kiest uit `bitrateInfo` de hoogste resolutie (dan bitrate) en neemt `PlayAddr.UrlList[0]`; de hoogste kwaliteit is vaak H.265 (`h265_hvc1`). `downloadAddr` wordt niet gebruikt.
 
+### Poster
+
+Naast de video wordt `video.cover` gedownload als poster (`…__poster.jpg`), zoals bij Instagram. Dat is de door de maker gekozen omslag die TikTok als thumbnail toont (bv. 1005×1461 JPEG, niet per se 9:16). `originCover` is alleen een frame uit de video in lage resolutie, `zoomCover` zijn kleine AVIF's en `dynamicCover` is een geanimeerde preview.
+
 ### Download
 
-De CDN-URL's (`v16/v19-webapp-prime.tiktok.com`) geven 403 zonder de tiktok.com-cookies. Daarom haalt de content script de video zelf op met `credentials: 'include'` en slaat hem op via een blob-URL en `<a download>`. Daardoor zijn er geen `downloads`-permissie en background nodig.
+De video-CDN (`v16/v19-webapp-prime.tiktok.com`) geeft 403 zonder de tiktok.com-cookies; de image-CDN (`p16/p19-common-sign.tiktokcdn-eu.com`) weigert juist requests mét cookies (CORS). Daarom haalt de content script elk bestand zelf op — video's met `credentials: 'include'`, posters met `'omit'` — en slaat het op via een blob-URL en `<a download>`. De extensie komt uit het MIME-type, omdat de image-paden niet op `.jpg` eindigen. Er zijn geen `downloads`-permissie en background nodig.
 
 ### Bestandsnaamgeving
 
-`tiktok__<username>__<datetime>.mp4` — `<datetime>` komt uit `createTime` (Unix-seconden, uploadtijd), geformatteerd als `YYYYMMDD_HHMMSS` in UTC.
+`tiktok__<username>__<datetime>[__poster].<ext>` — `<datetime>` komt uit `createTime` (Unix-seconden, uploadtijd), geformatteerd als `YYYYMMDD_HHMMSS` in UTC.
 
 ## Codestijl
 
