@@ -1,10 +1,14 @@
-import { addVideoDownloadButton, PLAYER_WRAPPER_SELECTOR, removeOrphanedButtons } from './content/video';
+import { removeOrphanedButtons } from './content/helpers/buttons';
+import { addPhotoDownloadButton, PHOTO_SWIPER_SELECTOR } from './content/photo';
+import { addVideoDownloadButton, PLAYER_WRAPPER_SELECTOR } from './content/video';
 
 function scanPage() {
-	removeOrphanedButtons();
+	removeOrphanedButtons(`${PLAYER_WRAPPER_SELECTOR}, ${PHOTO_SWIPER_SELECTOR}`);
 
 	document.querySelectorAll<HTMLElement>(PLAYER_WRAPPER_SELECTOR)
 		.forEach(addVideoDownloadButton);
+	document.querySelectorAll<HTMLElement>(PHOTO_SWIPER_SELECTOR)
+		.forEach(addPhotoDownloadButton);
 }
 
 // INIT \\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\\

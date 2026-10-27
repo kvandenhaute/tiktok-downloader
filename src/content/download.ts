@@ -3,14 +3,15 @@ import type { Url } from '../lib/types';
 import { logDebug } from '../lib/logger';
 
 export type FilenameOptions = {
+	index?: number
 	isPoster?: boolean
 };
 
 // TikTok's video CDN only serves files with the tiktok.com cookies, while its image
-// CDN rejects credentialed requests (CORS). The content script fetches the file
-// itself and saves it from a blob URL.
-export async function downloadFile(url: Url, username: string, datetime: string, filenameOptions: FilenameOptions = {}) {
-	const response = await fetch(url, { credentials: filenameOptions.isPoster ? 'omit' : 'include' });
+// CDN rejects credentialed requests (CORS), so videos pass `include`. The content
+// script fetches the file itself and saves it from a blob URL.
+export async function downloadFile(url: Url, username: string, datetime: string, filenameOptions: FilenameOptions = {}, credentials: RequestCredentials = 'omit') {
+	const response = await fetch(url, { credentials });
 	if (!response.ok) {
 		throw new Error(`Fetch for ${url} failed: ${response.status}`);
 	}
@@ -31,6 +32,10 @@ export async function downloadFile(url: Url, username: string, datetime: string,
 
 function makeFilename(blob: Blob, username: string, datetime: string, options: FilenameOptions = {}) {
 	const basenameParts: Array<string> = [ 'tiktok', username, formatDatetimeToBasenamePart(datetime) ];
+
+	if (typeof options.index === 'number') {
+		basenameParts.push((options.index + 1).toString().padStart(3, '0'));
+	}
 
 	options.isPoster && basenameParts.push('poster');
 

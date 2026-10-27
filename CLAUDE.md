@@ -22,7 +22,9 @@ Er is geen background/service worker: alles gebeurt in de content script (zie "D
 | Pad | Doel |
 |---|---|
 | `src/content.ts` | Entry: scant de DOM (met `MutationObserver`) op TikTok-spelers en voegt knoppen toe |
-| `src/content/video.ts` | Downloadknop per speler; leest het video-id bij een klik |
+| `src/content/video.ts` | Downloadknop per videospeler; leest het video-id bij een klik |
+| `src/content/photo.ts` | Downloadknop per fotopost (carrousel); downloadt alle foto's |
+| `src/content/helpers/buttons.ts` | Knop maken, uitlijnen op het zichtbare beeld, weesknoppen opruimen |
 | `src/content/item.ts` | Haalt de itemdata op en kiest de beste video-URL |
 | `src/content/download.ts` | Bestandsnaam + download via blob |
 | `src/content.css` | Stijlen voor de downloadknop — automatisch geïnjecteerd via manifest |
@@ -30,11 +32,17 @@ Er is geen background/service worker: alles gebeurt in de content script (zie "D
 
 ### Spelers en video-id
 
-Elke TikTok-speler (For You-feed, videopagina, modal) zit in een element met id `xgwrapper-<index>-<videoId>`. De knop komt in de eerste voorouder met `position: relative` (`findFirstRelativeAncestor`), linksboven onder de mute-knop (rechtsboven zit het "meer"-menu). TikTok hergebruikt spelers tijdens het scrollen, dus het id wordt pas bij de klik gelezen. Fotoposts hebben geen speler en dus geen knop.
+Elke TikTok-speler (For You-feed, videopagina, modal) zit in een element met id `xgwrapper-<index>-<videoId>`. De knop komt in de eerste voorouder met `position: relative` (`findFirstRelativeAncestor`), linksboven onder de mute-knop (rechtsboven zit het "meer"-menu). TikTok hergebruikt spelers tijdens het scrollen, dus het id wordt pas bij de klik gelezen.
 
-In de modal die opent vanaf een profiel (en bij pijltjesnavigatie) is de container én het `<video>`-element schermbreed, met het beeld gecentreerd via `object-fit: contain`. `alignButtonWithVideo()` rekent de horizontale offset van het zichtbare beeld uit en zet `left` inline; dat gebeurt bij elke scan en bij `resize`.
+In de modal die opent vanaf een profiel (en bij pijltjesnavigatie) is de container én het `<video>`-element schermbreed, met het beeld gecentreerd via `object-fit: contain`. `alignButtonWithMedia()` (`helpers/buttons.ts`) rekent de horizontale offset van het zichtbare beeld uit en zet `left` inline; dat gebeurt bij elke scan en bij `resize`.
 
 Op profielminiaturen laadt TikTok bij hover een preview-speler en haalt die weer weg. `removeOrphanedButtons()` verwijdert bij elke scan knoppen waarvan de container geen speler meer heeft; anders blijven ze achter en steken ze (door de hoge `z-index`) door de modal heen.
+
+### Fotoposts
+
+Fotoposts hebben geen speler maar een Swiper-carrousel: `.swiper:has([class*="ImgPhotoSlide"])` in `section[data-e2e="feed-video"]`. De Swiper staat in loop-modus, dus er zijn duplicaat-slides (bv. 24 slides voor 8 foto's). Het post-id staat in `[data-e2e="more-menu-icon"][data-more-menu-item-id]` van de kaart; als dat ontbreekt, wordt `/photo/<id>` uit de URL gebruikt. De knop wordt uitgelijnd op `.swiper-slide-active img` (slides kunnen een andere verhouding hebben) en bij `transitionend` van de Swiper opnieuw uitgelijnd, omdat schuiven geen nodes toevoegt of verwijdert.
+
+Een klik downloadt alle foto's uit `imagePost.images[].imageURL.urlList[0]` (JPEG op volle resolutie, bv. 2160×2880). `imagePost.cover` is gelijk aan de eerste foto en wordt niet apart gedownload. `/@_/photo/<id>` bevat geen itemdata; `/@_/video/<id>` werkt ook voor fotoposts.
 
 ### Itemdata ophalen
 
@@ -48,11 +56,11 @@ Naast de video wordt `video.cover` gedownload als poster (`…__poster.jpg`), zo
 
 ### Download
 
-De video-CDN (`v16/v19-webapp-prime.tiktok.com`) geeft 403 zonder de tiktok.com-cookies; de image-CDN (`p16/p19-common-sign.tiktokcdn-eu.com`) weigert juist requests mét cookies (CORS). Daarom haalt de content script elk bestand zelf op — video's met `credentials: 'include'`, posters met `'omit'` — en slaat het op via een blob-URL en `<a download>`. De extensie komt uit het MIME-type, omdat de image-paden niet op `.jpg` eindigen. Er zijn geen `downloads`-permissie en background nodig.
+De video-CDN (`v16/v19-webapp-prime.tiktok.com`) geeft 403 zonder de tiktok.com-cookies; de image-CDN (`p16/p19-common-sign.tiktokcdn-eu.com`) weigert juist requests mét cookies (CORS). Daarom haalt de content script elk bestand zelf op — video's met `credentials: 'include'`, afbeeldingen (posters en foto's) met `'omit'` — en slaat het op via een blob-URL en `<a download>`. De extensie komt uit het MIME-type, omdat de image-paden niet op `.jpg` eindigen. Er zijn geen `downloads`-permissie en background nodig.
 
 ### Bestandsnaamgeving
 
-`tiktok__<username>__<datetime>[__poster].<ext>` — `<datetime>` komt uit `createTime` (Unix-seconden, uploadtijd), geformatteerd als `YYYYMMDD_HHMMSS` in UTC.
+`tiktok__<username>__<datetime>[__<nnn>][__poster].<ext>` — `<nnn>` is het 1-gebaseerde fotonummer bij fotoposts; `<datetime>` komt uit `createTime` (Unix-seconden, uploadtijd), geformatteerd als `YYYYMMDD_HHMMSS` in UTC.
 
 ## Codestijl
 

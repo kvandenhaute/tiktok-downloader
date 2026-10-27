@@ -15,7 +15,18 @@ export type TikTokItem = {
 	}
 	createTime: string
 	id: string
+	imagePost?: {
+		images: Array<TikTokImage>
+	}
 	video: TikTokVideo
+};
+
+export type TikTokImage = {
+	imageHeight: number
+	imageURL: {
+		urlList: Array<string>
+	}
+	imageWidth: number
 };
 
 export type TikTokVideo = {
